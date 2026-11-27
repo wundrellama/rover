@@ -3328,6 +3328,26 @@ note "fixture 105 PASS - no blob reaches Obelisk, proved by reading every column
 #
 # The bucket `rover-attachments` must exist, and %storage on the pier must
 # point at the endpoint with those credentials.
+#
+# The bucket needs two settings, and the python3 on PATH needs one module:
+#
+#   - a policy that lets anyone GET an object (s3:GetObject on
+#     rover-attachments/*). This fixture reads the object with no cookie and
+#     no signature, and answers "the public GET answered HTTP 403" without it.
+#   - a CORS rule that allows PUT, GET and HEAD from any origin. Fixture 127
+#     has the browser PUT a photograph straight to the bucket. RustFS 1.0.0
+#     sends no CORS headers until a rule exists, and the import then ends as
+#     "incomplete".
+#   - boto3, which this fixture and two later ones import.
+#
+# One signed request sets each:
+#
+#   curl --aws-sigv4 aws:amz:us-east-1:s3 --user <key>:<secret> -X PUT \
+#     http://localhost:9200/rover-attachments
+#   curl ... -X PUT -H 'content-type: application/json' \
+#     --data-binary @policy.json 'http://localhost:9200/rover-attachments?policy'
+#   curl ... -X PUT -H 'content-type: application/xml' \
+#     --data-binary @cors.xml 'http://localhost:9200/rover-attachments/?cors'
 # ---------------------------------------------------------------------------
 S3_ENDPOINT="${ROVER_S3_ENDPOINT:-http://localhost:9200}"
 curl -sS -o /dev/null --max-time 5 "$S3_ENDPOINT/" 2>/dev/null
