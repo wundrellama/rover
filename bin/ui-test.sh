@@ -3852,8 +3852,10 @@ grep -q 'data-open-screen="import-screen"' <<<"$import_settings_html" ||
   fail "fixture 110 Settings does not open the import screen: $import_settings_html"
 grep -q 'id="import-file"' <<<"$import_screen_html" ||
   fail "fixture 110 the import screen has no file input"
-grep -q 'accept=".json,application/json"' <<<"$import_screen_html" ||
-  fail "fixture 110 the file input does not accept .json"
+# One file carries an import since M9: a tar with the document and its
+# photographs, or the document alone.
+grep -q 'accept=".tar,.json,application/json,application/x-tar"' <<<"$import_screen_html" ||
+  fail "fixture 110 the file input does not accept .tar and .json"
 grep -q 'id="import-validate"' <<<"$import_screen_html" ||
   fail "fixture 110 the import screen has no validate control"
 grep -q 'id="import-submit"' <<<"$import_screen_html" ||
