@@ -1654,11 +1654,19 @@ note "fixture 51 PASS - a vehicle with no odometer readings renders the distance
 # fixture 52 - recording the service the reminder names resets it. The next due
 # point becomes that service plus one interval, and never earlier than the
 # point the owner entered.
+#
+# The dates follow the run date. The service is on day 5 of last month, so the
+# three-month reminder that it resets is due two months from now. With fixed
+# dates the reset reminder came due on 2026-11-05, and from that day the
+# fixture failed on a correct product. The owner's point, day 10 of last month,
+# is always in the past, so the reminder is due before the service.
 # ---------------------------------------------------------------------------
+RESET_MONTH="$(date -d "$(date +%Y-%m-01) -1 month" +%Y-%m)"
+RESET_DUE="$(date -d "$RESET_MONTH-05 +3 months" +%Y-%m-%d)"
 own_add_vehicle "$REM_RESET_VEHICLE" Gasoline
-add_odometer_reading "$REM_RESET_VEHICLE" 20000 '2026-08-01T08:00' '20,000'
+add_odometer_reading "$REM_RESET_VEHICLE" 20000 "$RESET_MONTH-01T08:00" '20,000'
 add_reminder "$REM_RESET_VEHICLE" 'Oil Filter'      '' ''    ''           3000 20100
-add_reminder "$REM_RESET_VEHICLE" 'Coolant System'  3  month '2026-08-10' ''   ''
+add_reminder "$REM_RESET_VEHICLE" 'Coolant System'  3  month "$RESET_MONTH-10" ''   ''
 set_default_vehicle "$REM_RESET_VEHICLE"
 view="$(eyre_view)"
 [ "$(reminder_due 'Oil Filter')" = 'Due in 100 mi' ] \
@@ -1667,8 +1675,8 @@ view="$(eyre_view)"
   || fail "fixture 52 the time reminder is $(reminder_state 'Coolant System') before the service, want due"
 RESET_NOTE="Oil filter and coolant $STAMP"
 eyre_post add-service-event \
-  "$(printf '{"vehicle":"%s","observed":"2026-08-05T09:00","zone":"America/Chicago","total":"$92.00","currency":"usd","mileage":"20150","mileageUnit":"mi","station":"none","newStationLabel":"","newPlaceLabel":"","newStationKind":"private","tags":[],"newTag":"","paymentMethod":"","notes":"%s","subtypes":["Oil Filter","Coolant System"]}' \
-    "$REM_RESET_VEHICLE" "$RESET_NOTE")" \
+  "$(printf '{"vehicle":"%s","observed":"%s-05T09:00","zone":"America/Chicago","total":"$92.00","currency":"usd","mileage":"20150","mileageUnit":"mi","station":"none","newStationLabel":"","newPlaceLabel":"","newStationKind":"private","tags":[],"newTag":"","paymentMethod":"","notes":"%s","subtypes":["Oil Filter","Coolant System"]}' \
+    "$REM_RESET_VEHICLE" "$RESET_MONTH" "$RESET_NOTE")" \
   $'Saved service event - $92.00\n201' 'fixture 52 the recorded service'
 view="$(eyre_view)"
 [ "$(reminder_state 'Oil Filter')" = not-due ] \
@@ -1677,8 +1685,8 @@ view="$(eyre_view)"
   || fail "fixture 52 the service did not reset the distance reminder: $(reminder_due 'Oil Filter')"
 [ "$(reminder_state 'Coolant System')" = not-due ] \
   || fail "fixture 52 the service did not reset the time reminder: $(reminder_state 'Coolant System')"
-[ "$(reminder_due 'Coolant System')" = 'Due 2026-11-05' ] \
-  || fail "fixture 52 the reset time reminder reads $(reminder_due 'Coolant System'), want Due 2026-11-05"
+[ "$(reminder_due 'Coolant System')" = "Due $RESET_DUE" ] \
+  || fail "fixture 52 the reset time reminder reads $(reminder_due 'Coolant System'), want Due $RESET_DUE"
 # The reset is DERIVED. Nothing rewrote the stored due point.
 report="$(rem_rows service-reminder-distance D due-digits "$REM_RESET_VEHICLE" 'Oil Filter')"
 grep -q '%due-digits 25717 20100' <<<"$report" \
